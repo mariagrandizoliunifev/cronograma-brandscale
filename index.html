@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronograma BrandScale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: cabeçalho, quadro de 12 semanas (rolagem lateral no celular), depois um cartão por semana. */
+:root {
+  --paper: #f6f7f5;
+  --card: #ffffff;
+  --ink: #17211f;
+  --muted: #5d6a66;
+  --line: #dde3e0;
+  --accent: #0f766e;
+  --accent-soft: #d5ece8;
+  --blue: #1d4ed8; --blue-soft: #dbe7fe;
+  --amber: #92520a; --amber-soft: #fdebc8;
+  --violet: #6d28d9; --violet-soft: #e9defc;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1514; --card: #172120; --ink: #e8efed; --muted: #9bacA7; --line: #2a3835;
+    --accent: #4fd1c0; --accent-soft: #1d4a45;
+    --blue: #93b4ff; --blue-soft: #1e2f5c;
+    --amber: #f6c26b; --amber-soft: #4a3512;
+    --violet: #c4a5ff; --violet-soft: #3a2767;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1514; --card: #172120; --ink: #e8efed; --muted: #9bacA7; --line: #2a3835;
+  --accent: #4fd1c0; --accent-soft: #1d4a45;
+  --blue: #93b4ff; --blue-soft: #1e2f5c;
+  --amber: #f6c26b; --amber-soft: #4a3512;
+  --violet: #c4a5ff; --violet-soft: #3a2767;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 64px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+p { text-wrap: pretty; margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+header { display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; }
+.eyebrow { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+h1 { font-size: clamp(28px, 6vw, 42px); font-weight: 700; }
+.lead { color: var(--muted); max-width: 62ch; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 6px; }
+.stat { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.stat b { font-family: var(--font-display); font-size: 24px; }
+.stat span { color: var(--muted); font-size: 14px; }
+
+section { margin-top: 30px; }
+h2 { font-size: 22px; margin-bottom: 12px; }
+
+/* Quadro das 12 semanas */
+.gantt-box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+table.gantt { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 640px; }
+.gantt th, .gantt td { padding: 0; border-bottom: 1px solid var(--line); }
+.gantt tr:last-child th, .gantt tr:last-child td { border-bottom: 0; }
+.gantt thead th { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card); padding: 8px 0; }
+.gantt .name {
+  position: sticky; left: 0; z-index: 1; background: var(--card);
+  text-align: left; padding: 9px 12px; width: 230px; min-width: 190px;
+  font-weight: 500; font-size: 14px; border-right: 1px solid var(--line);
+}
+.gantt .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.gantt td.w { height: 40px; min-width: 38px; text-align: center; }
+.gantt td.w.on { background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.gantt thead button {
+  width: 100%; background: none; border: 0; padding: 0; cursor: pointer;
+  font-weight: 600; color: var(--muted); font-size: 13px; white-space: nowrap;
+}
+.gantt thead button:hover { color: var(--accent); }
+.hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+/* Filtro */
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.chip {
+  white-space: nowrap; background: var(--card); border: 1px solid var(--line);
+  border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 500; font-size: 15px;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .chip[aria-pressed="true"] { color: #07201c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip[aria-pressed="true"] { color: #07201c; } }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+
+/* Semanas */
+.weeks { display: flex; flex-direction: column; gap: 14px; }
+.week { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; scroll-margin-top: 12px; }
+.week-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.week-head h3 { font-size: 19px; }
+.week-head .count { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.deliver { padding: 10px 16px; background: var(--accent-soft); font-size: 14px; text-wrap: pretty; }
+.deliver b { font-weight: 600; }
+.tasks { list-style: none; margin: 0; padding: 0; }
+.task { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.task:last-child { border-bottom: 0; }
+.task .etapa { font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
+.task .txt { font-weight: 500; text-wrap: pretty; }
+.task .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--muted); }
+.tag { border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tag.Participa { background: var(--blue-soft); color: var(--blue); }
+.tag.Envia { background: var(--amber-soft); color: var(--amber); }
+.tag.Aprova { background: var(--violet-soft); color: var(--violet); }
+.obs { font-size: 14px; color: var(--muted); text-wrap: pretty; }
+.obs.mark { color: var(--ink); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 10px; }
+.empty { padding: 24px; text-align: center; color: var(--muted); }
+footer { margin-top: 36px; color: var(--muted); font-size: 14px; max-width: 62ch; }
+@media (min-width: 700px) {
+  .wrap { padding: 44px 32px 80px; }
+  .task { grid-template-columns: 190px 1fr; column-gap: 20px; align-items: start; }
+  .task .etapa { padding-top: 3px; }
+  .task .body { display: flex; flex-direction: column; gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">BrandScale</div>
+    <h1>Cronograma de entregas</h1>
+    <p class="lead">O que será feito em cada semana do projeto, quem cuida de cada parte e quando precisamos de você.</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <section aria-labelledby="h-geral">
+    <h2 id="h-geral">Visão geral das 12 semanas</h2>
+    <div class="gantt-box"><table class="gantt" id="gantt"></table></div>
+    <p class="hint">Toque no número da semana para ir direto aos detalhes.</p>
+  </section>
+
+  <section aria-labelledby="h-sem">
+    <h2 id="h-sem">Semana a semana</h2>
+    <div class="bar" role="group" aria-label="Filtro">
+      <button class="chip" id="f-todas" type="button" aria-pressed="true">Todas as tarefas</button>
+      <button class="chip" id="f-cli" type="button" aria-pressed="false">Só o que depende de você</button>
+    </div>
+    <div class="legend">
+      <span><i class="tag Participa">Participa</i> você precisa estar presente</span>
+      <span><i class="tag Envia">Envia material</i> você nos envia informações ou arquivos</span>
+      <span><i class="tag Aprova">Aprova</i> você aprova a entrega</span>
+    </div>
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <footer>
+    As tarefas da etapa 7 (produção de conteúdo e direção audiovisual) serão detalhadas junto com o cliente. As datas de cada semana contam a partir da reunião de início.
+  </footer>
+</div>
+
+<script>
+const ETAPAS = [
+  ["ini", "Início do projeto", "Maria", 1, 1],
+  ["e1", "1. Diagnóstico inicial", "Alana", 1, 1],
+  ["e2", "2. Estratégia de posicionamento", "Alana", 3, 3],
+  ["e3", "3. Identidade e imagem da marca", "Maria", 2, 2],
+  ["e4", "4. Arquitetura de busca e descoberta", "Maria", 6, 6],
+  ["e5", "5. Estruturação do perfil", "Alana", 2, 5],
+  ["e6", "6. Arquitetura de conteúdo e autoridade", "Alana", 3, 3],
+  ["e7", "7. Produção de conteúdo e direção audiovisual", "Alana", 3, 9],
+  ["e8", "8. Landing page e SEO", "Maria", 6, 7],
+  ["e9", "9. Blog com 20 artigos", "Maria", 7, 12],
+  ["ger", "Gestão e acompanhamento (a partir da semana 8)", "Maria", 8, 12],
+  ["fim", "Encerramento", "Maria", 11, 12]
+];
+const NOME = Object.fromEntries(ETAPAS.map(e => [e[0], e[1]]));
+NOME.acomp = "Acompanhamento";
+
+// [semana, etapa, tarefa, responsável, cliente precisa, observação]
+const T = [
+ [1,"ini","Envio do briefing padrão ao cliente","Maria","Envia material",""],
+ [1,"ini","Reunião de onboarding com o cliente: conhecer o cliente e apresentar o projeto, as etapas e o cronograma","Maria","Participa","Entrega: projeto e cronograma apresentados"],
+ [1,"ini","Criação da pasta do cliente e do quadro do projeto na Plataforma Brandscale","Maria","Não",""],
+ [1,"ini","Definição do canal oficial de comunicação e do responsável pelo atendimento","Alana","Participa",""],
+ [1,"e1","Análise do mercado","Alana","Não",""],
+ [1,"e1","Análise dos concorrentes diretos e indiretos","Alana","Não",""],
+ [1,"e1","Análise do perfil atual do cliente: o que já era feito e o que já entregava","Alana","Envia material",""],
+ [1,"e1","Levantamento da percepção atual, do público e dos problemas comerciais","Caio e Alana","Envia material","Parte do briefing preenchido"],
+ [1,"e1","Levantamento do que pode ser entregue e das oportunidades de posicionamento","Alana","Não",""],
+ [1,"e1","Montagem do documento de diagnóstico","Maria","Não",""],
+ [1,"e1","Entrega e apresentação do diagnóstico ao cliente","Alana","Participa","Entrega: documento de diagnóstico"],
+ [1,"e1","Registro do feedback do cliente sobre o diagnóstico","Alana","Participa",""],
+ [1,"e1","Ajustes previstos no diagnóstico conforme o feedback","Maria","Não",""],
+ [1,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [2,"e3","Diagnóstico de identidade da cliente e da marca pessoal","Alana","Participa",""],
+ [2,"e3","Direção de design","Maria","Não",""],
+ [2,"e3","Direção de fotografia","Alana","Não",""],
+ [2,"e3","Sugestão de vestimenta","Alana","Não",""],
+ [2,"e3","Paleta de cores para a imagem pessoal (quando aplicável)","Maria","Não",""],
+ [2,"e3","Referências visuais e orientações para gravação","Alana","Não",""],
+ [2,"e3","Regras de consistência estética","Maria","Não",""],
+ [2,"e3","Entrega e aprovação do guia visual e de imagem","Maria","Aprova","Entrega: guia visual e de imagem"],
+ [2,"e5","Nome e campo de identificação estratégica do perfil","Alana","Não",""],
+ [2,"e5","Descrição da bio","Alana","Aprova",""],
+ [2,"e5","Organização dos destaques e criação das capas","Maria","Não",""],
+ [2,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [3,"e2","Definição do posicionamento e do diferencial competitivo","Alana","Não",""],
+ [3,"e2","Definição do arquétipo da marca e do tom de voz","Alana","Não",""],
+ [3,"e2","Construção da narrativa central","Alana","Não",""],
+ [3,"e2","Definição da promessa e da proposta de valor","Alana","Não",""],
+ [3,"e2","Definição dos territórios de autoridade e dos temas da marca","Alana","Não",""],
+ [3,"e2","Montagem do documento estratégico","Maria","Não",""],
+ [3,"e2","Envio e aprovação do documento estratégico","Alana","Aprova","Entrega: documento estratégico aprovado (referência de todas as próximas entregas)"],
+ [3,"e6","Definição dos pilares de conteúdo","Alana","Não",""],
+ [3,"e6","Distribuição entre conteúdo de marca, educação, prova, alcance e conversão, e criação do cronograma de conteúdo","Alana","Não",""],
+ [3,"e6","Aprovação da matriz editorial","Alana","Aprova","Entrega: matriz editorial"],
+ [3,"e7","Planejamento editorial do primeiro mês (temas e objetivos de cada peça)","Alana","Não","A detalhar com o cliente"],
+ [3,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [4,"e5","Definição dos posts fixos e da estrutura da grade de autoridade","Alana","Não",""],
+ [4,"e5","Copy dos 3 conteúdos fixados do Instagram","Alana","Não",""],
+ [4,"e7","Roteiros e carrosséis do primeiro lote","Alana","Não","A detalhar com o cliente"],
+ [4,"e7","Direção e gravação do primeiro lote de vídeos","Alana","Participa","A detalhar com o cliente"],
+ [4,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [5,"e5","Design dos 3 conteúdos fixados do Instagram","Maria","Não","Entrega: 3 conteúdos fixados publicados no perfil"],
+ [5,"e5","Perfil estruturado no ar e aprovado","Alana","Aprova","Entrega: perfil estruturado"],
+ [5,"e7","Edição do primeiro lote de conteúdo","Maria","Não","A detalhar com o cliente"],
+ [5,"e7","Aprovação do primeiro lote de conteúdo","Alana","Aprova","Entrega: primeiro lote de conteúdo aprovado"],
+ [5,"e7","Início das publicações do primeiro mês no perfil","Alana","Não","Entrega: publicações iniciadas"],
+ [5,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [6,"e4","Pesquisa de palavras-chave estratégicas","Maria","Não",""],
+ [6,"e4","Mapa de palavras-chave estratégicas","Maria","Não","Entrega: mapa de palavras-chave"],
+ [6,"e4","Escolha do nome estratégico com palavra-chave (se aplicável)","Maria","Aprova",""],
+ [6,"e4","Definição dos termos prioritários para o Google","Maria","Não",""],
+ [6,"e4","Mapeamento de dúvidas e intenções de busca do público","Maria","Não",""],
+ [6,"e8","Arquitetura e redação da landing page","Maria","Não",""],
+ [6,"e8","Estrutura de títulos, subtítulos e chamadas para ação","Maria","Não",""],
+ [6,"e8","Aplicação das palavras-chave prioritárias","Maria","Não",""],
+ [6,"e8","Elementos de confiança e de diferenciação da página","Maria","Envia material","Por exemplo: depoimentos, fotos e registros profissionais"],
+ [6,"e8","Formulário, WhatsApp ou outro canal de conversão","Maria","Participa",""],
+ [6,"e8","SEO técnico básico e configuração de indexação","Maria","Não",""],
+ [6,"e8","Aprovação e publicação da landing page","Maria","Aprova","Entrega: landing page publicada"],
+ [6,"e8","Link personalizado do perfil apontando para a landing page","Maria","Não",""],
+ [6,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [7,"e7","Roteiros e carrosséis do segundo lote","Alana","Não","A detalhar com o cliente"],
+ [7,"e8","Ajustes da landing page conforme o feedback do cliente","Maria","Participa",""],
+ [7,"e8","Conferência da indexação da landing page no Google","Maria","Não","Entrega: landing page indexada"],
+ [7,"e9","Planejamento dos 20 temas, distribuídos por intenção de busca","Maria","Não",""],
+ [7,"e9","Mapeamento de palavras-chave por artigo","Maria","Não",""],
+ [7,"e9","Aprovação da pauta dos 20 artigos","Maria","Aprova","Entrega: pauta dos 20 artigos aprovada"],
+ [7,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [8,"e7","Direção e gravação do segundo lote de vídeos","Alana","Participa","A detalhar com o cliente"],
+ [8,"ger","Balanço do que foi entregue nas semanas 1 a 7: o que está no ar e o que precisa de ajuste","Maria","Participa",""],
+ [8,"ger","Acompanhamento da landing page e do perfil no ar","Maria","Não",""],
+ [8,"ger","Ajustes necessários nas entregas anteriores","Maria","Não",""],
+ [8,"e9","Artigo 1: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 1 publicado"],
+ [8,"e9","Artigo 2: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 2 publicado"],
+ [8,"e9","Artigo 3: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 3 publicado"],
+ [8,"e9","Artigo 4: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 4 publicado"],
+ [8,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [9,"e7","Edição e aprovação do segundo lote de conteúdo","Maria","Aprova","Entrega: segundo lote de conteúdo aprovado"],
+ [9,"e7","Início das publicações do segundo mês no perfil","Alana","Não",""],
+ [9,"ger","Acompanhamento do que está no ar e ajustes necessários","Maria","Não",""],
+ [9,"e9","Artigo 5: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 5 publicado"],
+ [9,"e9","Artigo 6: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 6 publicado"],
+ [9,"e9","Artigo 7: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 7 publicado"],
+ [9,"e9","Artigo 8: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 8 publicado"],
+ [9,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [10,"ger","Acompanhamento do que está no ar e ajustes necessários","Maria","Não",""],
+ [10,"e9","Artigo 9: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 9 publicado"],
+ [10,"e9","Artigo 10: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 10 publicado"],
+ [10,"e9","Artigo 11: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 11 publicado"],
+ [10,"e9","Artigo 12: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 12 publicado"],
+ [10,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [11,"ger","Acompanhamento do que está no ar e ajustes necessários","Maria","Não",""],
+ [11,"e9","Artigo 13: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 13 publicado"],
+ [11,"e9","Artigo 14: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 14 publicado"],
+ [11,"e9","Artigo 15: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 15 publicado"],
+ [11,"e9","Artigo 16: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 16 publicado"],
+ [11,"fim","Revisão final de todas as entregas contra o escopo contratado","Maria","Não",""],
+ [11,"fim","Organização final dos arquivos do cliente (pesquisas, estratégia, identidade, artigos e arquivos finais)","Maria","Não",""],
+ [11,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
+ [12,"ger","Última rodada de ajustes nas entregas","Maria","Não",""],
+ [12,"e9","Artigo 17: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 17 publicado"],
+ [12,"e9","Artigo 18: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 18 publicado"],
+ [12,"e9","Artigo 19: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 19 publicado"],
+ [12,"e9","Artigo 20: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 20 publicado"],
+ [12,"e9","Links internos entre os artigos e a landing page","Maria","Não",""],
+ [12,"e9","Conferência da indexação dos artigos","Maria","Não","Entrega: 20 artigos indexados"],
+ [12,"fim","Checklist de encerramento","Maria","Não",""],
+ [12,"fim","Reunião de entrega final","Maria","Aprova","Entrega: todos os materiais do projeto"],
+ [12,"acomp","Resumo final ao cliente: tudo que foi entregue","Maria","Não",""]
+];
+
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+
+// Resumo no topo
+const stats = document.getElementById("stats");
+[[12, "semanas"], [9, "etapas"], [T.length, "tarefas"], [20, "artigos no blog"]].forEach(([n, l]) => {
+  const s = el("div", "stat"); s.append(el("b", null, n), el("span", null, l)); stats.append(s);
+});
+
+// Quadro das semanas
+const g = document.getElementById("gantt");
+const thead = el("thead"); const hr = el("tr");
+const th0 = el("th", "name", "Etapa"); th0.scope = "col"; hr.append(th0);
+for (let w = 1; w <= 12; w++) {
+  const th = el("th"); th.scope = "col";
+  const b = el("button", null, "S" + w); b.type = "button"; b.setAttribute("aria-label", "Ir para a semana " + w);
+  b.addEventListener("click", () => goWeek(w)); th.append(b); hr.append(th);
+}
+thead.append(hr); g.append(thead);
+const tbody = el("tbody");
+ETAPAS.forEach(([k, nome, resp, a, b]) => {
+  const tr = el("tr"); const th = el("th", "name"); th.scope = "row";
+  th.append(document.createTextNode(nome));
+  if (resp !== "A definir") th.append(el("small", null, "Responsável: " + resp));
+  tr.append(th);
+  for (let w = 1; w <= 12; w++) {
+    const td = el("td", "w" + (w >= a && w <= b ? " on" : ""));
+    if (w >= a && w <= b) td.title = nome + " · semana " + w;
+    tr.append(td);
+  }
+  tbody.append(tr);
+});
+g.append(tbody);
+
+// Semanas
+const weeksBox = document.getElementById("weeks");
+function render(onlyClient) {
+  weeksBox.replaceChildren();
+  let shown = 0;
+  for (let w = 1; w <= 12; w++) {
+    let list = T.filter(t => t[0] === w);
+    if (onlyClient) list = list.filter(t => t[4] !== "Não");
+    if (!list.length) continue;
+    shown++;
+    const card = el("article", "week"); card.id = "semana-" + w;
+    const head = el("div", "week-head");
+    head.append(el("h3", null, "Semana " + w), el("span", "count", list.length + (list.length === 1 ? " tarefa" : " tarefas")));
+    card.append(head);
+    const ent = T.filter(t => t[0] === w && /^(Entrega|Marco):/.test(t[5])).map(t => t[5].replace(/^(Entrega|Marco):s*/, ""));
+    if (ent.length) { const d = el("div", "deliver"); d.append(el("b", null, "Entregas da semana: "), document.createTextNode(ent.join(" · "))); card.append(d); }
+    const ul = el("ul", "tasks");
+    list.forEach(t => {
+      const li = el("li", "task");
+      const body = el("div", "body");
+      body.append(el("div", "txt", t[2]));
+      const meta = el("div", "meta");
+      if (t[3] !== "A definir") meta.append(el("span", null, "Responsável: " + t[3]));
+      if (t[4] !== "Não") meta.append(el("span", "tag " + t[4].split(" ")[0], t[4]));
+      if (meta.childNodes.length) body.append(meta);
+      if (t[5]) {
+        const mark = /^(Entrega|Marco)/.test(t[5]);
+        body.append(el("div", "obs" + (mark ? " mark" : ""), t[5]));
+      }
+      li.append(el("div", "etapa", NOME[t[1]]), body);
+      ul.append(li);
+    });
+    card.append(ul); weeksBox.append(card);
+  }
+  if (!shown) weeksBox.append(el("div", "empty", "Nenhuma tarefa nesta seleção."));
+}
+function goWeek(w) {
+  const f = document.getElementById("f-todas");
+  if (f.getAttribute("aria-pressed") !== "true") setFilter(false);
+  const n = document.getElementById("semana-" + w);
+  if (n) n.scrollIntoView({ block: "start" });
+}
+function setFilter(onlyClient) {
+  document.getElementById("f-todas").setAttribute("aria-pressed", String(!onlyClient));
+  document.getElementById("f-cli").setAttribute("aria-pressed", String(onlyClient));
+  render(onlyClient);
+}
+document.getElementById("f-todas").addEventListener("click", () => setFilter(false));
+document.getElementById("f-cli").addEventListener("click", () => setFilter(true));
+render(false);
+</script>
+</body>
+</html>
