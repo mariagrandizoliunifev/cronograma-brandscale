@@ -192,7 +192,7 @@ const ETAPAS = [
   ["e8", "8. Landing page e SEO", "Maria", 6, 7],
   ["e9", "9. Blog com 20 artigos", "Maria", 7, 12],
   ["ger", "Gestão e acompanhamento (a partir da semana 8)", "Maria e Alana", 8, 12],
-  ["fim", "Encerramento", "Maria", 11, 12]
+  ["fim", "Encerramento", "Alana", 11, 12]
 ];
 const NOME = Object.fromEntries(ETAPAS.map(e => [e[0], e[1]]));
 NOME.acomp = "Acompanhamento";
@@ -297,8 +297,8 @@ const T = [
  [11,"e9","Artigo 14: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 14 publicado"],
  [11,"e9","Artigo 15: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 15 publicado"],
  [11,"e9","Artigo 16: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 16 publicado"],
- [11,"fim","Revisão final de todas as entregas contra o escopo contratado","Maria","Não",""],
- [11,"fim","Organização final dos arquivos do cliente (pesquisas, estratégia, identidade, artigos e arquivos finais)","Maria","Não",""],
+ [11,"fim","Revisão final de todas as entregas contra o escopo contratado","Alana","Não",""],
+ [11,"fim","Organização final dos arquivos do cliente (pesquisas, estratégia, identidade, artigos e arquivos finais)","Alana","Não",""],
  [11,"acomp","Atualização ao cliente: o que foi feito e o que vem na próxima semana","Maria","Não",""],
  [12,"ger","Última rodada de ajustes nas entregas","Maria e Alana","Não",""],
  [12,"e9","Artigo 17: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 17 publicado"],
@@ -307,9 +307,8 @@ const T = [
  [12,"e9","Artigo 20: redação, otimização SEO, metadados e publicação","Maria","Não","Entrega: artigo 20 publicado"],
  [12,"e9","Links internos entre os artigos e a landing page","Maria","Não",""],
  [12,"e9","Conferência da indexação dos artigos","Maria","Não","Entrega: 20 artigos indexados"],
- [12,"fim","Checklist de encerramento","Maria","Não",""],
- [12,"fim","Reunião de entrega final","Maria","Aprova","Entrega: todos os materiais do projeto"],
- [12,"acomp","Resumo final ao cliente: tudo que foi entregue","Maria","Não",""]
+ [12,"fim","Reunião de entrega final","Alana","Aprova","Entrega: todos os materiais do projeto"],
+ [12,"acomp","Resumo final ao cliente: tudo que foi entregue","Maria e Alana","Não",""]
 ];
 
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
