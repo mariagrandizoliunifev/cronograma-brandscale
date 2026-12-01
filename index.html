@@ -97,6 +97,11 @@ table.gantt { border-collapse: separate; border-spacing: 0; width: 100%; min-wid
 :root[data-theme="dark"] .chip[aria-pressed="true"] { color: #07201c; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip[aria-pressed="true"] { color: #07201c; } }
 
+.bar-label { font-size: 13px; color: var(--muted); font-weight: 500; margin-right: 2px; }
+.sel {
+  background: var(--card); color: inherit; border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 14px; font: inherit; font-size: 15px; max-width: 100%; cursor: pointer;
+}
 .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 
@@ -148,9 +153,18 @@ footer { margin-top: 36px; color: var(--muted); font-size: 14px; max-width: 62ch
 
   <section aria-labelledby="h-sem">
     <h2 id="h-sem">Semana a semana</h2>
-    <div class="bar" role="group" aria-label="Filtro">
-      <button class="chip" id="f-todas" type="button" aria-pressed="true">Todas as tarefas</button>
-      <button class="chip" id="f-cli" type="button" aria-pressed="false">Só o que depende de você</button>
+    <div class="bar" role="group" aria-label="Filtro por responsável">
+      <span class="bar-label">Responsável:</span>
+      <button class="chip" data-resp="" type="button" aria-pressed="true">Todos</button>
+      <button class="chip" data-resp="Maria" type="button" aria-pressed="false">Maria</button>
+      <button class="chip" data-resp="Alana" type="button" aria-pressed="false">Alana</button>
+      <button class="chip" data-resp="Caio" type="button" aria-pressed="false">Caio</button>
+    </div>
+    <div class="bar" role="group" aria-label="Outros filtros">
+      <label class="bar-label" for="f-etapa">Etapa:</label>
+      <select class="sel" id="f-etapa"><option value="">Todas as etapas</option></select>
+      <button class="chip" id="f-cli" type="button" aria-pressed="false">Só o que depende da cliente</button>
+      <button class="chip" id="f-limpar" type="button" aria-pressed="false">Limpar filtros</button>
     </div>
     <div class="legend">
       <span><i class="tag Participa">Participa</i> você precisa estar presente</span>
@@ -333,19 +347,22 @@ g.append(tbody);
 
 // Semanas
 const weeksBox = document.getElementById("weeks");
-function render(onlyClient) {
+const F = { resp: "", etapa: "", client: false };
+function render() {
   weeksBox.replaceChildren();
   let shown = 0;
   for (let w = 1; w <= 12; w++) {
     let list = T.filter(t => t[0] === w);
-    if (onlyClient) list = list.filter(t => t[4] !== "Não");
+    if (F.client) list = list.filter(t => t[4] !== "Não");
+    if (F.resp) list = list.filter(t => t[3].includes(F.resp));
+    if (F.etapa) list = list.filter(t => t[1] === F.etapa);
     if (!list.length) continue;
     shown++;
     const card = el("article", "week"); card.id = "semana-" + w;
     const head = el("div", "week-head");
     head.append(el("h3", null, "Semana " + w), el("span", "count", list.length + (list.length === 1 ? " tarefa" : " tarefas")));
     card.append(head);
-    const ent = T.filter(t => t[0] === w && /^(Entrega|Marco):/.test(t[5])).map(t => t[5].replace(/^(Entrega|Marco):s*/, ""));
+    const ent = list.filter(t => /^(Entrega|Marco):/.test(t[5])).map(t => t[5].replace(/^(Entrega|Marco):\s*/, ""));
     if (ent.length) { const d = el("div", "deliver"); d.append(el("b", null, "Entregas da semana: "), document.createTextNode(ent.join(" · "))); card.append(d); }
     const ul = el("ul", "tasks");
     list.forEach(t => {
@@ -367,20 +384,24 @@ function render(onlyClient) {
   }
   if (!shown) weeksBox.append(el("div", "empty", "Nenhuma tarefa nesta seleção."));
 }
+function syncUI() {
+  document.querySelectorAll("[data-resp]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.resp === F.resp)));
+  document.getElementById("f-cli").setAttribute("aria-pressed", String(F.client));
+  document.getElementById("f-etapa").value = F.etapa;
+  render();
+}
 function goWeek(w) {
-  const f = document.getElementById("f-todas");
-  if (f.getAttribute("aria-pressed") !== "true") setFilter(false);
+  if (F.resp || F.etapa || F.client) { F.resp = ""; F.etapa = ""; F.client = false; syncUI(); }
   const n = document.getElementById("semana-" + w);
   if (n) n.scrollIntoView({ block: "start" });
 }
-function setFilter(onlyClient) {
-  document.getElementById("f-todas").setAttribute("aria-pressed", String(!onlyClient));
-  document.getElementById("f-cli").setAttribute("aria-pressed", String(onlyClient));
-  render(onlyClient);
-}
-document.getElementById("f-todas").addEventListener("click", () => setFilter(false));
-document.getElementById("f-cli").addEventListener("click", () => setFilter(true));
-render(false);
+const selEtapa = document.getElementById("f-etapa");
+ETAPAS.forEach(([k, nome]) => { const o = el("option", null, nome); o.value = k; selEtapa.append(o); });
+selEtapa.addEventListener("change", () => { F.etapa = selEtapa.value; syncUI(); });
+document.querySelectorAll("[data-resp]").forEach(b => b.addEventListener("click", () => { F.resp = b.dataset.resp; syncUI(); }));
+document.getElementById("f-cli").addEventListener("click", () => { F.client = !F.client; syncUI(); });
+document.getElementById("f-limpar").addEventListener("click", () => { F.resp = ""; F.etapa = ""; F.client = false; syncUI(); });
+render();
 </script>
 </body>
 </html>
